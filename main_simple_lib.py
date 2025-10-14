@@ -25,7 +25,7 @@ from utils import show_single_image
 
 from IPython.display import update_display, clear_output
 from IPython.core.display import HTML
-
+ 
 cache = Memory('cache/' if config.use_cache else None, verbose=0)
 
 mp.set_start_method('spawn', force=True)

@@ -20,7 +20,9 @@ from tqdm import tqdm
 from configs import config
 from utils import seed_everything
 import datasets
-
+# NOTE ---------------
+# NOTE 有程序执行功能
+# NOTE ---------------
 # See https://github.com/pytorch/pytorch/issues/11201, https://github.com/pytorch/pytorch/issues/973
 # Not for dataloader, but for multiprocessing batches
 mp.set_sharing_strategy('file_system')
@@ -39,6 +41,10 @@ def my_collate(batch):
 
 
 def run_program(parameters, queues_in_, input_type_, retrying=False):
+    # NOTE ------------
+    # NOTE 执行代码程序
+    # NOTE ------------
+
     from image_patch import ImagePatch, llm_query, best_image_match, distance, bool_to_yesno
     from video_segment import VideoSegment
 
@@ -54,6 +60,7 @@ def run_program(parameters, queues_in_, input_type_, retrying=False):
     code = code_header + code
 
     try:
+        # NOTE 程序先 compile() 为代码对象再 exec() 编译
         exec(compile(code, 'Codex', 'exec'), globals())
     except Exception as e:
         print(f'Sample {sample_id} failed at compilation time with error: {e}')
@@ -68,11 +75,12 @@ def run_program(parameters, queues_in_, input_type_, retrying=False):
 
     queues = [queues_in_, queue_results]
 
-    image_patch_partial = partial(ImagePatch, queues=queues)
+    image_patch_partial = partial(ImagePatch, queues=queues)    # NOTE partial用于调整多次调用ImagePatch时的固定参数queues
     video_segment_partial = partial(VideoSegment, queues=queues)
     llm_query_partial = partial(llm_query, queues=queues)
 
     try:
+        # NOTE 传入代码所需参数
         result = globals()[f'execute_command_{sample_id}'](
             # Inputs to the function
             image, possible_answers, query,
@@ -173,13 +181,14 @@ def main():
                 else:
                     codes = codes_all[i * batch_size:(i + 1) * batch_size]  # If cache
 
-                # Run the code
+                # Run the code NOTE 这里批量执行
                 if config.execute_code:
                     if not config.multiprocessing:
                         # Otherwise, we would create a new model for every process
                         results = []
                         for c, sample_id, img, possible_answers, query in \
                                 zip(codes, batch['sample_id'], batch['image'], batch['possible_answers'], batch['query']):
+                            # NOTE 执行生成代码得到结果（run_program）
                             result = run_program([c, sample_id, img, possible_answers, query], queues_in, input_type)
                             results.append(result)
                     else:
